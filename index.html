@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vườn Sao Đêm • Chúc Ngủ Ngon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts hỗ trợ tiếng Việt mềm mại, thơ mộng -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-deep: #050816;
+      --bg-mid: #0b132b;
+      --accent-gold: #ffd166;
+      --accent-amber: #f4a261;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at bottom, #111c3a 0%, #070b1e 55%, #03050e 100%);
+      font-family: 'Quicksand', sans-serif;
+      color: #f1f5f9;
+    }
+
+    .font-script {
+      font-family: 'Dancing Script', cursive;
+    }
+
+    .font-serif-vn {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Canvas bầu trời đêm */
+    #night-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Glassmorphism tinh tế */
+    .glass-panel {
+      background: rgba(11, 19, 43, 0.55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 209, 102, 0.18);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 209, 102, 0.05);
+    }
+
+    .glass-btn {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 209, 102, 0.25);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-btn:hover {
+      background: rgba(255, 209, 102, 0.16);
+      border-color: rgba(255, 209, 102, 0.6);
+      transform: translateY(-2px);
+      box-shadow: 0 0 20px rgba(255, 209, 102, 0.25);
+    }
+
+    .glass-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Hiệu ứng phát sáng dịu */
+    .text-glow {
+      text-shadow: 0 0 15px rgba(255, 209, 102, 0.55), 0 0 30px rgba(244, 162, 97, 0.3);
+    }
+
+    /* Mí mắt khép lại khi giữ nút tắt đèn */
+    .eyelid {
+      position: fixed;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background: #020308;
+      z-index: 45;
+      pointer-events: none;
+      transition: height 0.08s linear;
+    }
+    #eyelid-top {
+      top: 0;
+      border-bottom: 2px solid rgba(255, 209, 102, 0.12);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.95);
+    }
+    #eyelid-bottom {
+      bottom: 0;
+      border-top: 2px solid rgba(255, 209, 102, 0.12);
+      box-shadow: 0 -15px 40px rgba(0,0,0,0.95);
+    }
+
+    /* Vòng tròn tiến trình giữ nút */
+    .hold-ring-svg {
+      transform: rotate(-90deg);
+    }
+    .hold-ring-circle {
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      transition: stroke-dashoffset 0.05s linear;
+    }
+
+    /* Animation nổi nhẹ */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    /* Cho phép chọn chữ trong ô input */
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* Custom scrollbar cho thư chúc */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 209, 102, 0.3);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+  <!-- Canvas Bầu Trời Đêm Tương Tác -->
+  <canvas id="night-canvas"></canvas>
+
+  <!-- Hiệu ứng Mí Mắt Khép Lại (Chế độ Tắt Đèn) -->
+  <div id="eyelid-top" class="eyelid"></div>
+  <div id="eyelid-bottom" class="eyelid"></div>
+
+  <!-- Lớp Giao Diện Chính (HUD) -->
+  <div id="main-ui" class="relative z-10 w-full h-full flex flex-col justify-between p-4 sm:p-6 pointer-events-none">
+    
+    <!-- Header: Lời chào & Thanh công cụ -->
+    <header class="flex items-start justify-between gap-2 pointer-events-auto">
+      <div class="glass-panel rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3 max-w-[68%] sm:max-w-md">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
+          <p class="text-[11px] sm:text-xs uppercase tracking-widest text-amber-200/80 font-medium">Bầu trời đêm dành riêng cho</p>
+        </div>
+        <div class="flex items-center gap-2 mt-0.5">
+          <h1 id="recipient-display" class="font-script text-2xl sm:text-3xl text-amber-300 text-glow truncate">Phương</h1>
+          <button id="btn-edit-name" title="Đổi tên người nhận & Tạo link gửi" class="p-1.5 rounded-full hover:bg-white/10 text-amber-200/80 hover:text-amber-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cụm nút Âm thanh & Hướng dẫn -->
+      <div class="flex items-center gap-2">
+        <!-- Nút Bật/Tắt Âm Thanh Đêm -->
+        <button id="btn-sound" class="glass-btn rounded-full p-3 text-amber-200 flex items-center gap-2" title="Bật/Tắt âm thanh ru ngủ">
+          <svg id="icon-sound-off" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+          <svg id="icon-sound-on" class="w-5 h-5 hidden text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <span id="sound-label" class="hidden md:inline text-xs font-medium">Âm thanh đêm</span>
+        </button>
+
+        <!-- Nút Đổi Pha Mặt Trăng -->
+        <button id="btn-moon-phase" class="glass-btn rounded-full p-3 text-amber-200" title="Chạm vào mặt trăng để đổi pha">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Nhóm phần dưới: Chỉ dẫn tương tác + 3 Nút Cơ Chế Độc Đáo -->
+    <div class="flex flex-col items-center gap-3.5 sm:gap-4 w-full pb-1 sm:pb-2">
+      <!-- Chỉ dẫn tương tác đặt gọn phía trên thanh nút dưới -->
+      <div class="flex flex-col items-center text-center pointer-events-none px-2">
+        <div id="star-progress-pill" class="glass-panel rounded-full px-4 py-1.5 flex items-center gap-2.5 animate-float transition-all duration-500">
+          <span class="text-amber-300 text-sm">✦</span>
+          <span id="hint-text" class="text-xs sm:text-sm text-slate-200/90 font-medium">
+            Chạm vào <strong class="text-amber-300">5 ngôi sao vàng</strong> đang nhấp nháy để kết nối chòm sao
+          </span>
+          <span id="star-counter" class="text-xs font-bold bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded-full border border-amber-300/30">0/5</span>
+        </div>
+        <p id="sub-hint" class="text-[11px] sm:text-xs text-slate-400/80 mt-1.5 max-w-xs sm:max-w-md">
+          Mẹo: Di chuyển ngón tay để dẫn lối đom đóm, hoặc chạm vào mặt trăng trên góc phải
+        </p>
+      </div>
+
+      <!-- Footer: 3 Nút Cơ Chế Độc Đáo -->
+      <footer class="flex flex-col items-center gap-3 pointer-events-auto w-full">
+        <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 w-full max-w-2xl">
+          
+          <!-- Cơ chế 1: Gửi muộn phiền vào vũ trụ -->
+          <button id="btn-open-lantern" class="glass-btn rounded-2xl px-4 py-3 flex items-center gap-2.5 text-left group">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 group-hover:scale-110 transition">
+              🏮
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-semibold text-amber-200">Thả đèn muộn phiền</div>
+              <div class="text-[10px] sm:text-xs text-slate-300/75">Gửi lo âu tan vào vũ trụ</div>
+            </div>
+          </button>
+
+          <!-- Cơ chế 2: Mở lá thư chòm sao (nếu đã thắp đủ hoặc xem lại) -->
+          <button id="btn-open-letter" class="glass-btn rounded-2xl px-4 py-3 flex items-center gap-2.5 text-left group relative overflow-hidden">
+            <div id="letter-badge" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-ping"></div>
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-200 group-hover:scale-110 transition">
+              💌
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-semibold text-indigo-200">Thư chòm sao</div>
+              <div id="letter-btn-sub" class="text-[10px] sm:text-xs text-slate-300/75">Thắp 5 sao để mở khóa</div>
+            </div>
+          </button>
+
+          <!-- Cơ chế 3: Chế độ Tắt đèn đi ngủ (Hold 3s) -->
+          <button id="btn-hold-sleep" class="glass-btn rounded-2xl px-4 py-3 flex items-center gap-3 text-left relative overflow-hidden border-amber-300/40 select-none">
+            <div class="relative w-9 h-9 flex items-center justify-center">
+              <svg class="w-9 h-9 hold-ring-svg" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" stroke="rgba(255,255,255,0.12)" stroke-width="8" fill="none" />
+                <circle id="hold-progress-circle" class="hold-ring-circle" cx="50" cy="50" r="45" stroke="#ffd166" stroke-width="8" stroke-linecap="round" fill="none" />
+              </svg>
+              <span class="absolute text-sm">🌙</span>
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-semibold text-amber-300">Giữ 3s để Tắt đèn</div>
+              <div id="hold-status-text" class="text-[10px] sm:text-xs text-slate-300/75">Nhấn giữ & chìm vào giấc ngủ</div>
+            </div>
+          </button>
+
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Thả Đèn Lồng Muộn Phiền -->
+  <div id="modal-lantern" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl w-full max-w-md p-6 relative border-amber-300/30">
+      <button id="close-lantern" class="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-slate-300">
+        ✕
+      </button>
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-xl">
+          🏮
+        </div>
+        <div>
+          <h2 class="font-serif-vn text-lg sm:text-xl text-amber-300 font-bold">Thả đèn lồng muộn phiền</h2>
+          <p class="text-xs text-slate-300/80">Viết ra điều làm Phương bận lòng hôm nay để gió đêm cuốn đi nhé</p>
+        </div>
+      </div>
+
+      <textarea id="worry-input" rows="3" maxlength="140" placeholder="Ví dụ: Hôm nay hơi mệt một chút, mong ngày mai mọi chuyện sẽ thật nhẹ nhàng..." class="w-full rounded-2xl bg-slate-950/60 border border-amber-300/30 focus:border-amber-300 focus:outline-none p-3.5 text-sm text-white resize-none"></textarea>
+      <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 mb-4">
+        <span>Đèn lồng sẽ bay lên và tan thành bụi sao</span>
+        <span id="worry-char-count">0/140</span>
+      </div>
+
+      <button id="btn-release-lantern" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 hover:brightness-110 transition">
+        ✨ Thả đèn bay vào bầu trời
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Lá Thư Chúc Ngủ Ngon Chòm Sao -->
+  <div id="modal-letter" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div class="glass-panel rounded-3xl w-full max-w-lg p-6 sm:p-8 relative border-amber-300/40 max-h-[88vh] overflow-y-auto">
+      <button id="close-letter" class="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-slate-300">
+        ✕
+      </button>
+      
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-300 text-xl mb-2">
+          ✨
+        </div>
+        <p class="text-xs uppercase tracking-[0.25em] text-amber-300/80">Thông điệp từ các vì sao</p>
+        <h2 class="font-script text-3xl sm:text-4xl text-amber-300 text-glow mt-1">
+          Chúc <span id="letter-recipient-name">Phương</span> ngủ ngon,
+        </h2>
+      </div>
+
+      <div id="letter-content" class="space-y-3.5 text-sm sm:text-base text-slate-200/95 leading-relaxed font-normal bg-slate-950/40 rounded-2xl p-5 border border-white/5">
+        <!-- Nội dung thư sẽ được render động -->
+      </div>
+
+      <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <button id="btn-new-wish" class="w-full sm:w-auto px-4 py-2.5 rounded-xl glass-btn text-xs sm:text-sm text-amber-200 font-medium">
+          ↻ Đổi lời chúc khác
+        </button>
+        <button id="btn-go-sleep-from-letter" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-amber-500/20 hover:brightness-110 transition">
+          🌙 Sẵn sàng đi ngủ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Tùy chỉnh tên người nhận & Chia sẻ link -->
+  <div id="modal-name" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl w-full max-w-md p-6 relative">
+      <button id="close-name" class="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-slate-300">
+        ✕
+      </button>
+      <h2 class="font-serif-vn text-xl text-amber-300 font-bold mb-1">Cá nhân hóa bầu trời đêm</h2>
+      <p class="text-xs text-slate-300/80 mb-4">Nhập tên người bạn muốn gửi lời chúc ngủ ngon để tạo món quà riêng biệt.</p>
+      
+      <label class="block text-xs text-amber-200/90 mb-1.5 font-medium">Tên người nhận:</label>
+      <input id="input-recipient-name" type="text" maxlength="30" placeholder="Ví dụ: Em yêu, Minh Anh, Cậu..." class="w-full rounded-xl bg-slate-950/60 border border-amber-300/30 focus:border-amber-300 focus:outline-none px-4 py-2.5 text-sm text-white mb-4" />
+
+      <div class="flex gap-2.5">
+        <button id="btn-save-name" class="flex-1 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm hover:brightness-110 transition">
+          Lưu tên
+        </button>
+        <button id="btn-copy-link" class="flex-1 py-2.5 rounded-xl glass-btn text-amber-200 font-semibold text-sm flex items-center justify-center gap-1.5">
+          <span>🔗 Sao chép link gửi</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH CHẾ ĐỘ NGỦ NGON (Sau khi giữ 3s Tắt đèn) -->
+  <div id="sleep-overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center p-6 text-center bg-[#020308] transition-opacity duration-1000 opacity-0">
+    <!-- Đom đóm mờ ảo trong màn đêm -->
+    <div class="max-w-md mx-auto space-y-6">
+      <div class="text-4xl sm:text-5xl animate-pulse">🌙</div>
+      <h2 class="font-script text-4xl sm:text-5xl text-amber-200/90 text-glow">
+        Chúc <span id="sleep-name">Phương</span> ngủ thật ngon nhé
+      </h2>
+      <p id="sleep-quote" class="text-sm sm:text-base text-slate-400 leading-relaxed italic font-serif-vn">
+        "Thế giới ngoài kia đã tạm nghỉ ngơi rồi. Phương hãy thả lỏng đôi vai, khép nhẹ hàng mi và để những giấc mơ dịu dàng nhất ôm lấy Phương đêm nay..."
+      </p>
+
+      <!-- Đồng hồ đếm thời gian thư giãn / ngủ ngon -->
+      <div class="py-4 px-6 rounded-3xl bg-white/[0.02] border border-white/[0.06] inline-block">
+        <div class="text-[11px] uppercase tracking-widest text-slate-500 mb-1">Thời gian chìm vào giấc ngủ</div>
+        <div id="sleep-timer" class="text-3xl sm:text-4xl font-light tracking-widest text-amber-200/80 font-mono">
+          00:00
+        </div>
+      </div>
+
+      <div class="pt-4">
+        <button id="btn-wake-up" class="px-5 py-2.5 rounded-full border border-slate-700/70 text-slate-400 hover:text-amber-200 hover:border-amber-300/40 text-xs transition">
+          ✨ Bật đèn quay lại bầu trời sao
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Thông Báo Nhẹ Nhàng (Thay thế hoàn toàn alert) -->
+  <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-3">
+    <div class="glass-panel px-4 py-2 rounded-full text-xs sm:text-sm text-amber-200 font-medium shadow-xl border-amber-300/40 flex items-center gap-2">
+      <span>✨</span>
+      <span id="toast-message">Thông báo</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. QUẢN LÝ TRẠNG THÁI & DỮ LIỆU LỜI CHÚC TIẾNG VIỆT DÀNH RIÊNG CHO PHƯƠNG
+     * ============================================================================
+     */
+    const state = {
+      recipientName: 'Phương',
+      moonPhase: 1, // 0: Trăng non, 1: Trăng lưỡi liềm, 2: Trăng bán nguyệt, 3: Trăng tròn
+      litConstellationCount: 0,
+      constellationCompleted: false,
+      currentWishIndex: 0,
+      soundEnabled: false,
+      isSleeping: false,
+      sleepSeconds: 0,
+      sleepInterval: null,
+      pointer: { x: -999, y: -999, active: false }
+    };
+
+    // Kho lời chúc ngủ ngon lãng mạn, sâu lắng viết riêng cho Phương
+    const GOODNIGHT_WISHES = [
+      [
+        "Một ngày dài với biết bao bộn bề cuối cùng cũng đã khép lại rồi. Cảm ơn Phương vì hôm nay đã luôn cố gắng và kiên cường đến thế.",
+        "Đêm nay, hãy để 5 ngôi sao bình yên này canh giữ giấc mơ của Phương, để gió đêm nhẹ nhàng thổi bay mọi âu lo còn vương trên hàng mi.",
+        "Chúc Phương một giấc ngủ thật sâu, thật êm đềm, và sáng mai thức dậy với trái tim tràn ngập nắng ấm cùng nụ cười rạng rỡ nhất."
+      ],
+      [
+        "Nếu bầu trời đêm nay có hàng triệu vì sao, thì mỗi ngôi sao đều đang thì thầm gửi đến Phương một lời chúc bình yên và dịu dàng nhất.",
+        "Đừng mang theo những suy tư hay mệt mỏi của ngày hôm nay vào giấc ngủ nhé. Mọi chuyện rồi sẽ ổn thôi, và Phương luôn xứng đáng được yêu thương, vỗ về.",
+        "Nhắm mắt lại nào... Chúc Phương mơ những giấc mơ ngọt ngào nhất, nơi chỉ có bình yên và hạnh phúc ở lại."
+      ],
+      [
+        "Ánh trăng đêm nay thật dịu, giống như sự bình yên mà bầu trời này muốn gửi gắm đến Phương lúc này.",
+        "Hãy đặt điện thoại xuống sau khi đọc xong những dòng này, kéo chăn thật ấm và thả lỏng từng nhịp thở nhé.",
+        "Chúc Phương ngủ thật ngon! Hẹn gặp lại Phương ở một ngày mới thật rực rỡ và tràn đầy năng lượng."
+      ]
+    ];
+
+    // Đọc tên người nhận từ URL parameter (?to=...) nếu có, mặc định là 'Phương'
+    function initRecipientFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      const toParam = params.get('to');
+      if (toParam && toParam.trim() !== '') {
+        state.recipientName = toParam.trim().slice(0, 30);
+      } else {
+        const saved = localStorage.getItem('goodnight_recipient');
+        if (saved && saved.trim() !== '') {
+          state.recipientName = saved;
+        } else {
+          state.recipientName = 'Phương';
+        }
+      }
+      updateRecipientUI();
+    }
+
+    function updateRecipientUI() {
+      const name = state.recipientName;
+      document.getElementById('recipient-display').textContent = name;
+      document.getElementById('letter-recipient-name').textContent = name;
+      document.getElementById('sleep-name').textContent = name;
+      document.getElementById('input-recipient-name').value = name;
+      document.getElementById('sleep-quote').textContent =
+        `"Thế giới ngoài kia đã tạm nghỉ ngơi rồi. ${name} hãy thả lỏng đôi vai, khép nhẹ hàng mi và để những giấc mơ dịu dàng nhất ôm lấy ${name} đêm nay..."`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-box');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(window.toastTimeout);
+      window.toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-3');
+      }, 2800);
+    }
+
+    /**
+     * ============================================================================
+     * 2. BỘ TỔNG HỢP ÂM THANH RU NGỦ BẰNG WEB AUDIO API (KHÔNG CẦN FILE MP3 NGOÀI)
+     * ============================================================================
+     */
+    class NightSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.isPlaying = false;
+        this.masterGain = null;
+        this.cricketTimer = null;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioContext();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(0.01, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
+      }
+
+      // Tạo tiếng gió đêm / mưa rào nhẹ nhàng (Pink/Brown noise lọc tần số thấp)
+      startAmbientPad() {
+        this.init();
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        if (this.isPlaying) return;
+        this.isPlaying = true;
+
+        // 1. Tiếng gió đêm êm dịu (Brownian noise + Lowpass filter)
+        const bufferSize = this.ctx.sampleRate * 4;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          output[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = output[i];
+          output[i] *= 0.18;
+        }
+
+        const whiteNoise = this.ctx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        whiteNoise.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 320;
+
+        const windGain = this.ctx.createGain();
+        windGain.gain.value = 0.25;
+
+        whiteNoise.connect(filter);
+        filter.connect(windGain);
+        windGain.connect(this.masterGain);
+        whiteNoise.start();
+        this.windSource = whiteNoise;
+
+        // 2. Hợp âm ru ngủ ấm áp (Pad Fmaj7 / Cmaj9 tần số thấp dịu tai)
+        const freqs = [174.61, 220.00, 261.63, 329.63]; // F3, A3, C4, E4
+        this.padOscs = freqs.map((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          gain.gain.value = 0.025 / (idx + 1);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start();
+          return { osc, gain };
+        });
+
+        // 3. Tiếng dế kêu xa xăm ngẫu nhiên
+        this.cricketTimer = setInterval(() => {
+          if (this.isPlaying && Math.random() > 0.35) {
+            this.playCricketChirp();
+          }
+        }, 3200);
+
+        // Fade in mượt mà
+        this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+        this.masterGain.gain.setTargetAtTime(0.65, this.ctx.currentTime, 1.2);
+      }
+
+      stopAmbientPad() {
+        if (!this.isPlaying || !this.ctx) return;
+        this.isPlaying = false;
+        clearInterval(this.cricketTimer);
+
+        this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+        this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.5);
+
+        setTimeout(() => {
+          if (!this.isPlaying) {
+            if (this.windSource) {
+              try { this.windSource.stop(); } catch (e) {}
+            }
+            if (this.padOscs) {
+              this.padOscs.forEach(p => { try { p.osc.stop(); } catch (e) {} });
+            }
+          }
+        }, 1200);
+      }
+
+      // Âm thanh chuông gió / phép thuật khi chạm thắp sao
+      playStarChime(step = 1) {
+        this.init();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+
+        // Thang âm ngũ cung (Pentatonic) luôn hài hòa: C5, D5, E5, G5, A5, C6
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+        const freq = notes[(step - 1) % notes.length];
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+        gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.14, this.ctx.currentTime + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 1.8);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 1.9);
+      }
+
+      // Âm thanh ấm áp khi thả đèn lồng
+      playLanternWhoosh() {
+        this.init();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, this.ctx.currentTime + 1.5);
+
+        gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, this.ctx.currentTime + 0.3);
+        gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 2.0);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 2.1);
+      }
+
+      // Tiếng dế đêm rất khẽ
+      playCricketChirp() {
+        if (!this.ctx || !this.isPlaying) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(4100, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        // 3 nhịp rung nhẹ
+        for (let i = 0; i < 3; i++) {
+          const t = now + i * 0.09;
+          gain.gain.exponentialRampToValueAtTime(0.015, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        }
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+
+      // Giảm âm lượng dịu xuống khi đi ngủ
+      dimForSleep() {
+        if (this.ctx && this.isPlaying && this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(0.22, this.ctx.currentTime, 1.5);
+        }
+      }
+    }
+
+    const soundEngine = new NightSoundEngine();
+
+    /**
+     * ============================================================================
+     * 3. CANVAS BẦU TRỜI ĐÊM TƯƠNG TÁC (SAO, ĐOM ĐÓM, MẶT TRĂNG, ĐÈN LỒNG, CHÒM SAO)
+     * ============================================================================
+     */
+    const canvas = document.getElementById('night-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = 0;
+    let height = 0;
+
+    // Các mảng thực thể trên bầu trời
+    let bgStars = [];
+    let fireflies = [];
+    let shootingStars = [];
+    let lanterns = [];
+    let stardust = [];
+    let constellationStars = [];
+
+    // Tọa độ mặt trăng
+    const moon = {
+      x: 0,
+      y: 0,
+      radius: 36
+    };
+
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+
+      moon.x = width * 0.82;
+      moon.y = height * 0.18;
+      moon.radius = Math.min(width, height) < 500 ? 26 : 38;
+
+      initBackgroundStars();
+      initConstellation();
+    }
+
+    // Khởi tạo sao nền lấp lánh
+    function initBackgroundStars() {
+      const count = Math.min(220, Math.floor((width * height) / 6500));
+      bgStars = [];
+      for (let i = 0; i < count; i++) {
+        bgStars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.6 + 0.3,
+          alpha: Math.random() * 0.8 + 0.2,
+          speed: Math.random() * 0.02 + 0.005,
+          phase: Math.random() * Math.PI * 2,
+          tint: Math.random() > 0.8 ? '#ffd166' : (Math.random() > 0.5 ? '#bae6fd' : '#ffffff')
+        });
+      }
+    }
+
+    // Khởi tạo 5 ngôi sao tạo thành Chòm Sao Trái Tim / Bình Yên ở vùng trung tâm bầu trời
+    function initConstellation() {
+      const cx = width * 0.5;
+      const cy = height * 0.36;
+      const spreadX = Math.min(width * 0.32, 190);
+      const spreadY = Math.min(height * 0.20, 120);
+
+      // 5 điểm tạo hình trái tim / vương miện sao cân đối
+      const relativePoints = [
+        { rx: -0.95, ry: -0.25, label: 'Bình Yên' },
+        { rx: -0.45, ry: -0.85, label: 'Dịu Dàng' },
+        { rx: 0.0,   ry: -0.35, label: 'Ấm Áp' },
+        { rx: 0.45,  ry: -0.85, label: 'Hy Vọng' },
+        { rx: 0.95,  ry: -0.25, label: 'Ngủ Ngon' },
+        // Điểm đáy khép kín hình trái tim tự động nối khi đủ 5 sao
+      ];
+
+      const prevLit = constellationStars.map(s => s.lit);
+
+      constellationStars = relativePoints.map((pt, idx) => ({
+        id: idx,
+        x: cx + pt.rx * spreadX,
+        y: cy + pt.ry * spreadY + 25,
+        baseR: 6,
+        lit: prevLit[idx] || false,
+        pulse: idx * 1.1,
+        label: pt.label
+      }));
+    }
+
+    // Khởi tạo đàn đom đóm bay lượn
+    function initFireflies() {
+      const count = Math.min(35, Math.floor((width * height) / 25000) + 14);
+      fireflies = [];
+      for (let i = 0; i < count; i++) {
+        fireflies.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: (Math.random() - 0.5) * 0.6,
+          r: Math.random() * 2.2 + 1.5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // Tạo hiệu ứng bụi sao nổ lấp lánh
+    function spawnStardust(x, y, count = 25, color = '#ffd166') {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 2.5 + 0.5;
+        stardust.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.3,
+          r: Math.random() * 2.5 + 0.8,
+          alpha: 1,
+          decay: Math.random() * 0.018 + 0.01,
+          color
+        });
+      }
+    }
+
+    // Tạo sao băng ngẫu nhiên
+    function spawnShootingStar() {
+      const startX = Math.random() * width * 0.8;
+      const startY = Math.random() * height * 0.35;
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: Math.random() * 7 + 6,
+        vy: Math.random() * 3.5 + 2.5,
+        len: Math.random() * 90 + 70,
+        alpha: 1
+      });
+    }
+
+    // Cơ chế 1: Tạo đèn lồng thả muộn phiền
+    function createLantern(text) {
+      lanterns.push({
+        x: width * 0.5 + (Math.random() - 0.5) * 80,
+        y: height - 90,
+        vy: -(Math.random() * 0.7 + 0.9),
+        swayPhase: Math.random() * Math.PI * 2,
+        scale: 1,
+        alpha: 1,
+        text: text.trim() || 'Mọi muộn phiền tan biến...'
+      });
+      soundEngine.playLanternWhoosh();
+    }
+
+    /**
+     * ============================================================================
+     * 4. VẼ CÁC THÀNH PHẦN NGHỆ THUẬT LÊN CANVAS
+     * ============================================================================
+     */
+    function drawMilkyWay() {
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, height * 0.85, width, height * 0.1);
+      grad.addColorStop(0, 'rgba(30, 58, 138, 0)');
+      grad.addColorStop(0.35, 'rgba(79, 70, 229, 0.07)');
+      grad.addColorStop(0.5, 'rgba(147, 197, 253, 0.11)');
+      grad.addColorStop(0.65, 'rgba(192, 132, 252, 0.06)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
+
+    function drawMoon() {
+      ctx.save();
+      ctx.translate(moon.x, moon.y);
+
+      // Hào quang mặt trăng
+      const halo = ctx.createRadialGradient(0, 0, moon.radius * 0.5, 0, 0, moon.radius * 3.2);
+      halo.addColorStop(0, 'rgba(255, 232, 163, 0.32)');
+      halo.addColorStop(0.5, 'rgba(255, 209, 102, 0.08)');
+      halo.addColorStop(1, 'rgba(255, 209, 102, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, moon.radius * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Vẽ hình dạng mặt trăng theo pha (0..3)
+      ctx.fillStyle = '#fef08a';
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 22;
+
+      if (state.moonPhase === 3) {
+        // Trăng tròn
+        ctx.beginPath();
+        ctx.arc(0, 0, moon.radius, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (state.moonPhase === 2) {
+        // Trăng bán nguyệt
+        ctx.beginPath();
+        ctx.arc(0, 0, moon.radius, -Math.PI / 2, Math.PI / 2, false);
+        ctx.fill();
+      } else if (state.moonPhase === 1) {
+        // Trăng lưỡi liềm thơ mộng
+        ctx.beginPath();
+        ctx.arc(0, 0, moon.radius, -Math.PI * 0.45, Math.PI * 0.45, false);
+        ctx.quadraticCurveTo(moon.radius * 0.25, 0, Math.cos(-Math.PI * 0.45) * moon.radius, Math.sin(-Math.PI * 0.45) * moon.radius);
+        ctx.fill();
+      } else {
+        // Trăng non huyền bí (viền sáng mảnh)
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.75)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, moon.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawConstellation(time) {
+      const litStars = constellationStars.filter(s => s.lit);
+
+      // Vẽ đường nối phát sáng giữa các ngôi sao đã thắp
+      if (litStars.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = state.constellationCompleted ? 'rgba(255, 209, 102, 0.85)' : 'rgba(255, 209, 102, 0.45)';
+        ctx.lineWidth = state.constellationCompleted ? 2.2 : 1.5;
+        ctx.shadowColor = '#ffd166';
+        ctx.shadowBlur = 12;
+
+        ctx.beginPath();
+        ctx.moveTo(litStars[0].x, litStars[0].y);
+        for (let i = 1; i < litStars.length; i++) {
+          ctx.lineTo(litStars[i].x, litStars[i].y);
+        }
+
+        // Nếu đủ 5 sao, tự động vẽ đỉnh nhọn phía dưới để hoàn thiện Chòm Sao Trái Tim
+        if (state.constellationCompleted && constellationStars.length === 5) {
+          const bottomApexX = width * 0.5;
+          const bottomApexY = constellationStars[0].y + Math.min(height * 0.18, 115);
+          ctx.lineTo(bottomApexX, bottomApexY);
+          ctx.lineTo(constellationStars[0].x, constellationStars[0].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Vẽ từng ngôi sao tương tác
+      constellationStars.forEach((star) => {
+        star.pulse += 0.05;
+        const pulseScale = 1 + Math.sin(star.pulse) * 0.22;
+
+        ctx.save();
+        ctx.translate(star.x, star.y);
+
+        // Vòng tròn gợi ý chạm nếu chưa thắp
+        if (!star.lit) {
+          ctx.strokeStyle = `rgba(255, 209, 102, ${0.25 + Math.sin(star.pulse) * 0.15})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18 * pulseScale, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          // Hào quang rực rỡ khi đã thắp
+          const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+          glow.addColorStop(0, 'rgba(255, 209, 102, 0.8)');
+          glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, 28, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tên ý nghĩa của ngôi sao
+          ctx.font = '500 11px Quicksand, sans-serif';
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+          ctx.textAlign = 'center';
+          ctx.fillText(star.label, 0, -16);
+        }
+
+        // Vẽ ngôi sao 4 cánh lấp lánh
+        const rOuter = (star.lit ? 10 : 7.5) * pulseScale;
+        const rInner = rOuter * 0.35;
+        ctx.fillStyle = star.lit ? '#ffd166' : '#fef08a';
+        ctx.shadowColor = '#ffd166';
+        ctx.shadowBlur = star.lit ? 18 : 10;
+
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? rOuter : rInner;
+          const angle = (i * Math.PI) / 4;
+          const px = Math.cos(angle) * r;
+          const py = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    function drawLanterns() {
+      for (let i = lanterns.length - 1; i >= 0; i--) {
+        const l = lanterns[i];
+        l.swayPhase += 0.03;
+        l.x += Math.sin(l.swayPhase) * 0.55;
+        l.y += l.vy;
+        l.scale = Math.max(0.25, l.y / height);
+
+        // Khi bay gần lên đỉnh trời thì tan biến thành bụi sao
+        if (l.y < height * 0.22) {
+          l.alpha -= 0.015;
+          if (Math.random() > 0.5) {
+            spawnStardust(l.x, l.y, 2, '#ffb703');
+          }
+        }
+
+        if (l.alpha <= 0 || l.y < 30) {
+          spawnStardust(l.x, l.y, 32, '#ffd166');
+          lanterns.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        ctx.scale(l.scale, l.scale);
+        ctx.globalAlpha = Math.max(0, l.alpha);
+
+        // Ánh sáng ấm quanh đèn lồng
+        const glow = ctx.createRadialGradient(0, 0, 5, 0, 0, 55);
+        glow.addColorStop(0, 'rgba(255, 183, 3, 0.55)');
+        glow.addColorStop(0.6, 'rgba(244, 162, 97, 0.18)');
+        glow.addColorStop(1, 'rgba(244, 162, 97, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 55, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Thân đèn lồng giấy hình thang bo tròn
+        const wTop = 26;
+        const wBot = 18;
+        const h = 34;
+        const bodyGrad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+        bodyGrad.addColorStop(0, '#fb8500');
+        bodyGrad.addColorStop(0.5, '#ffb703');
+        bodyGrad.addColorStop(1, '#ffd166');
+
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.moveTo(-wTop / 2, -h / 2);
+        ctx.lineTo(wTop / 2, -h / 2);
+        ctx.lineTo(wBot / 2, h / 2);
+        ctx.lineTo(-wBot / 2, h / 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ngọn lửa nhỏ ở đáy đèn
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, h / 2 - 4, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dòng chữ muộn phiền bay theo đèn
+        ctx.font = '500 12px Quicksand, sans-serif';
+        ctx.fillStyle = 'rgba(255, 243, 176, 0.92)';
+        ctx.textAlign = 'center';
+        const shortText = l.text.length > 28 ? l.text.slice(0, 28) + '...' : l.text;
+        ctx.fillText(shortText, 0, -h / 2 - 10);
+
+        ctx.restore();
+      }
+    }
+
+    // Vòng lặp chính Render Canvas
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      drawMilkyWay();
+      drawMoon();
+
+      // 1. Vẽ sao nền
+      bgStars.forEach(s => {
+        s.phase += s.speed;
+        const currentAlpha = s.alpha * (0.65 + 0.35 * Math.sin(s.phase));
+        ctx.fillStyle = s.tint;
+        ctx.globalAlpha = currentAlpha;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // 2. Vẽ sao băng ngẫu nhiên
+      if (Math.random() < 0.006 && shootingStars.length < 2) {
+        spawnShootingStar();
+      }
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const ss = shootingStars[i];
+        ss.x += ss.vx;
+        ss.y += ss.vy;
+        ss.alpha -= 0.015;
+
+        if (ss.alpha <= 0) {
+          shootingStars.splice(i, 1);
+          continue;
+        }
+
+        const grad = ctx.createLinearGradient(ss.x, ss.y, ss.x - ss.vx * 8, ss.y - ss.vy * 8);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${ss.alpha})`);
+        grad.addColorStop(1, 'rgba(255, 209, 102, 0)');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ss.x, ss.y);
+        ctx.lineTo(ss.x - ss.vx * 8, ss.y - ss.vy * 8);
+        ctx.stroke();
+      }
+
+      // 3. Vẽ chòm sao tương tác
+      drawConstellation();
+
+      // 4. Vẽ đom đóm (bị thu hút nhẹ về phía ngón tay / chuột)
+      fireflies.forEach(f => {
+        f.phase += 0.06;
+
+        if (state.pointer.active) {
+          const dx = state.pointer.x - f.x;
+          const dy = state.pointer.y - f.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 220 && dist > 15) {
+            f.vx += (dx / dist) * 0.045;
+            f.vy += (dy / dist) * 0.045;
+          }
+        }
+
+        // Giới hạn vận tốc & thêm chuyển động tự nhiên
+        f.vx = Math.max(-1.6, Math.min(1.6, f.vx + (Math.random() - 0.5) * 0.05));
+        f.vy = Math.max(-1.6, Math.min(1.6, f.vy + (Math.random() - 0.5) * 0.05));
+
+        f.x += f.vx;
+        f.y += f.vy;
+
+        if (f.x < 0) f.x = width;
+        if (f.x > width) f.x = 0;
+        if (f.y < 0) f.y = height;
+        if (f.y > height) f.y = 0;
+
+        const glowAlpha = 0.4 + 0.6 * Math.abs(Math.sin(f.phase));
+        ctx.save();
+        ctx.fillStyle = `rgba(217, 249, 157, ${glowAlpha})`;
+        ctx.shadowColor = '#bef264';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 5. Vẽ đèn lồng thả muộn phiền
+      drawLanterns();
+
+      // 6. Vẽ bụi sao lấp lánh
+      for (let i = stardust.length - 1; i >= 0; i--) {
+        const p = stardust[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          stardust.splice(i, 1);
+          continue;
+        }
+
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(animate);
+    }
+
+    /**
+     * ============================================================================
+     * 5. XỬ LÝ TƯƠNG TÁC CHẠM / DI CHUỘT TRÊN BẦU TRỜI
+     * ============================================================================
+     */
+    function handleSkyTap(clientX, clientY) {
+      // 1. Kiểm tra chạm vào Mặt Trăng -> Đổi pha trăng
+      const distMoon = Math.hypot(clientX - moon.x, clientY - moon.y);
+      if (distMoon <= moon.radius + 20) {
+        cycleMoonPhase();
+        spawnStardust(moon.x, moon.y, 20, '#fef08a');
+        return;
+      }
+
+      // 2. Kiểm tra chạm vào các Ngôi Sao của Chòm Sao
+      let hitStar = false;
+      constellationStars.forEach(star => {
+        const dist = Math.hypot(clientX - star.x, clientY - star.y);
+        if (dist <= 36) {
+          hitStar = true;
+          if (!star.lit) {
+            star.lit = true;
+            state.litConstellationCount++;
+            soundEngine.playStarChime(state.litConstellationCount);
+            spawnStardust(star.x, star.y, 28, '#ffd166');
+            updateConstellationProgress();
+          } else {
+            // Chạm lại ngôi sao đã sáng
+            soundEngine.playStarChime(star.id + 1);
+            spawnStardust(star.x, star.y, 12, '#ffd166');
+          }
+        }
+      });
+
+      // 3. Nếu chạm vào vùng trời trống -> Tạo bụi sao nhỏ & gọi đom đóm tới
+      if (!hitStar) {
+        spawnStardust(clientX, clientY, 10, '#bae6fd');
+      }
+    }
+
+    function cycleMoonPhase() {
+      state.moonPhase = (state.moonPhase + 1) % 4;
+      const phaseNames = ['Trăng non huyền bí', 'Trăng lưỡi liềm dịu dàng', 'Trăng bán nguyệt', 'Trăng tròn viên mãn'];
+      soundEngine.playStarChime(3);
+      showToast(`🌙 ${phaseNames[state.moonPhase]}`);
+    }
+
+    function updateConstellationProgress() {
+      const counter = document.getElementById('star-counter');
+      const hintText = document.getElementById('hint-text');
+      const letterSub = document.getElementById('letter-btn-sub');
+      const letterBadge = document.getElementById('letter-badge');
+
+      counter.textContent = `${state.litConstellationCount}/5`;
+
+      if (state.litConstellationCount >= 5 && !state.constellationCompleted) {
+        state.constellationCompleted = true;
+        hintText.innerHTML = `✨ Chòm sao <strong class="text-amber-300">Bình Yên</strong> đã hoàn thiện!`;
+        letterSub.textContent = 'Nhấn để đọc thư chúc';
+        letterBadge.classList.remove('hidden');
+
+        // Nổ bụi sao ăn mừng và tự động mở lá thư sau 900ms
+        spawnStardust(width * 0.5, height * 0.4, 60, '#ffd166');
+        setTimeout(() => {
+          openLetterModal();
+        }, 900);
+      } else if (!state.constellationCompleted) {
+        const remain = 5 - state.litConstellationCount;
+        hintText.innerHTML = `Còn <strong class="text-amber-300">${remain} ngôi sao</strong> nữa để mở khóa lời chúc đêm nay`;
+      }
+    }
+
+    // Sự kiện Pointer (hoạt động mượt trên cả Touch và Mouse)
+    canvas.addEventListener('pointerdown', (e) => {
+      state.pointer.x = e.clientX;
+      state.pointer.y = e.clientY;
+      state.pointer.active = true;
+      handleSkyTap(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      state.pointer.x = e.clientX;
+      state.pointer.y = e.clientY;
+      state.pointer.active = true;
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      state.pointer.active = false;
+    });
+
+    /**
+     * ============================================================================
+     * 6. LOGIC CÁC MODAL & CƠ CHẾ TƯƠNG TÁC (ĐÈN LỒNG, THƯ CHÚC, TẮT ĐÈN 3S)
+     * ============================================================================
+     */
+    // --- Âm thanh ---
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      const iconOff = document.getElementById('icon-sound-off');
+      const iconOn = document.getElementById('icon-sound-on');
+      const label = document.getElementById('sound-label');
+
+      if (state.soundEnabled) {
+        soundEngine.startAmbientPad();
+        iconOff.classList.add('hidden');
+        iconOn.classList.remove('hidden');
+        label.textContent = 'Đang phát nhạc đêm';
+        showToast('🎵 Đã bật âm thanh ru ngủ & gió đêm');
+      } else {
+        soundEngine.stopAmbientPad();
+        iconOn.classList.add('hidden');
+        iconOff.classList.remove('hidden');
+        label.textContent = 'Âm thanh đêm';
+        showToast('🔇 Đã tắt âm thanh');
+      }
+    });
+
+    // --- Đổi pha trăng bằng nút header ---
+    document.getElementById('btn-moon-phase').addEventListener('click', () => {
+      cycleMoonPhase();
+      spawnStardust(moon.x, moon.y, 20, '#fef08a');
+    });
+
+    // --- Modal 1: Thả đèn lồng muộn phiền ---
+    const modalLantern = document.getElementById('modal-lantern');
+    const worryInput = document.getElementById('worry-input');
+    const worryCharCount = document.getElementById('worry-char-count');
+
+    document.getElementById('btn-open-lantern').addEventListener('click', () => {
+      modalLantern.classList.remove('hidden');
+      modalLantern.classList.add('flex');
+      setTimeout(() => worryInput.focus(), 100);
+    });
+
+    document.getElementById('close-lantern').addEventListener('click', () => {
+      modalLantern.classList.add('hidden');
+      modalLantern.classList.remove('flex');
+    });
+
+    worryInput.addEventListener('input', () => {
+      worryCharCount.textContent = `${worryInput.value.length}/140`;
+    });
+
+    document.getElementById('btn-release-lantern').addEventListener('click', () => {
+      const text = worryInput.value.trim();
+      createLantern(text || 'Gửi lại những mệt mỏi hôm nay...');
+      worryInput.value = '';
+      worryCharCount.textContent = '0/140';
+      modalLantern.classList.add('hidden');
+      modalLantern.classList.remove('flex');
+      showToast('🏮 Chiếc đèn lồng đang mang muộn phiền bay lên trời...');
+    });
+
+    // --- Modal 2: Lá thư chòm sao ---
+    const modalLetter = document.getElementById('modal-letter');
+    const letterContent = document.getElementById('letter-content');
+
+    function renderWishContent() {
+      const paragraphs = GOODNIGHT_WISHES[state.currentWishIndex % GOODNIGHT_WISHES.length];
+      letterContent.innerHTML = paragraphs.map(p => `<p>${p}</p>`).join('');
+    }
+
+    function openLetterModal() {
+      renderWishContent();
+      modalLetter.classList.remove('hidden');
+      modalLetter.classList.add('flex');
+    }
+
+    document.getElementById('btn-open-letter').addEventListener('click', () => {
+      if (!state.constellationCompleted) {
+        // Thắp hộ 1 sao nếu người dùng chưa biết cách tìm
+        const nextUnlit = constellationStars.find(s => !s.lit);
+        if (nextUnlit) {
+          nextUnlit.lit = true;
+          state.litConstellationCount++;
+          soundEngine.playStarChime(state.litConstellationCount);
+          spawnStardust(nextUnlit.x, nextUnlit.y, 25, '#ffd166');
+          updateConstellationProgress();
+          showToast(`✨ Đã thắp sáng ngôi sao "${nextUnlit.label}" (${state.litConstellationCount}/5)`);
+        }
+      } else {
+        openLetterModal();
+      }
+    });
+
+    document.getElementById('close-letter').addEventListener('click', () => {
+      modalLetter.classList.add('hidden');
+      modalLetter.classList.remove('flex');
+    });
+
+    document.getElementById('btn-new-wish').addEventListener('click', () => {
+      state.currentWishIndex++;
+      renderWishContent();
+      soundEngine.playStarChime(4);
+    });
+
+    document.getElementById('btn-go-sleep-from-letter').addEventListener('click', () => {
+      modalLetter.classList.add('hidden');
+      modalLetter.classList.remove('flex');
+      enterSleepMode();
+    });
+
+    // --- Modal 3: Đổi tên người nhận & Sao chép link ---
+    const modalName = document.getElementById('modal-name');
+    const inputName = document.getElementById('input-recipient-name');
+
+    document.getElementById('btn-edit-name').addEventListener('click', () => {
+      modalName.classList.remove('hidden');
+      modalName.classList.add('flex');
+      inputName.focus();
+    });
+
+    document.getElementById('close-name').addEventListener('click', () => {
+      modalName.classList.add('hidden');
+      modalName.classList.remove('flex');
+    });
+
+    document.getElementById('btn-save-name').addEventListener('click', () => {
+      const val = inputName.value.trim();
+      if (val) {
+        state.recipientName = val;
+        localStorage.setItem('goodnight_recipient', val);
+        updateRecipientUI();
+        showToast(`💛 Đã cập nhật tên: ${val}`);
+      }
+      modalName.classList.add('hidden');
+      modalName.classList.remove('flex');
+    });
+
+    document.getElementById('btn-copy-link').addEventListener('click', () => {
+      const val = inputName.value.trim() || state.recipientName;
+      state.recipientName = val;
+      updateRecipientUI();
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('to', val);
+      const shareUrl = url.toString();
+
+      // Sử dụng document.execCommand('copy') theo chuẩn an toàn iframe
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('🔗 Đã sao chép đường link chúc ngủ ngon!');
+      } catch (err) {
+        showToast('✨ Hãy gửi link trên thanh địa chỉ cho người ấy nhé!');
+      }
+      document.body.removeChild(tempInput);
+    });
+
+    /**
+     * ============================================================================
+     * 7. CƠ CHẾ 3: GIỮ NÚT 3 GIÂY ĐỂ TẮT ĐÈN & CHÌM VÀO GIẤC NGỦ (HOLD TO SLEEP)
+     * ============================================================================
+     */
+    const btnHoldSleep = document.getElementById('btn-hold-sleep');
+    const holdCircle = document.getElementById('hold-progress-circle');
+    const holdStatusText = document.getElementById('hold-status-text');
+    const eyelidTop = document.getElementById('eyelid-top');
+    const eyelidBottom = document.getElementById('eyelid-bottom');
+    const sleepOverlay = document.getElementById('sleep-overlay');
+
+    let holdStartTime = null;
+    let holdAnimFrame = null;
+    const HOLD_DURATION = 2600; // 2.6 giây mượt mà
+
+    function updateHoldProgress(timestamp) {
+      if (!holdStartTime) holdStartTime = timestamp;
+      const elapsed = timestamp - holdStartTime;
+      const progress = Math.min(1, elapsed / HOLD_DURATION);
+
+      // Cập nhật vòng tròn SVG (chu vi = 283)
+      holdCircle.style.strokeDashoffset = 283 - (283 * progress);
+
+      // Hiệu ứng mí mắt khép dần từ trên và dưới (tối đa 52% mỗi bên)
+      const lidPercent = progress * 52;
+      eyelidTop.style.height = `${lidPercent}%`;
+      eyelidBottom.style.height = `${lidPercent}%`;
+
+      holdStatusText.textContent = `Đang khép mi... ${Math.ceil((1 - progress) * 3)}s`;
+
+      if (progress < 1) {
+        holdAnimFrame = requestAnimationFrame(updateHoldProgress);
+      } else {
+        // Hoàn tất giữ -> Vào chế độ ngủ ngon
+        enterSleepMode();
+      }
+    }
+
+    function startHold(e) {
+      e.preventDefault();
+      if (state.isSleeping) return;
+      holdStartTime = null;
+      cancelAnimationFrame(holdAnimFrame);
+      holdAnimFrame = requestAnimationFrame(updateHoldProgress);
+    }
+
+    function cancelHold() {
+      if (state.isSleeping) return;
+      cancelAnimationFrame(holdAnimFrame);
+      holdStartTime = null;
+      holdCircle.style.strokeDashoffset = 283;
+      eyelidTop.style.height = '0%';
+      eyelidBottom.style.height = '0%';
+      holdStatusText.textContent = 'Nhấn giữ & chìm vào giấc ngủ';
+    }
+
+    btnHoldSleep.addEventListener('pointerdown', startHold);
+    btnHoldSleep.addEventListener('pointerup', cancelHold);
+    btnHoldSleep.addEventListener('pointerleave', cancelHold);
+    btnHoldSleep.addEventListener('pointercancel', cancelHold);
+
+    function enterSleepMode() {
+      state.isSleeping = true;
+      cancelAnimationFrame(holdAnimFrame);
+
+      eyelidTop.style.height = '52%';
+      eyelidBottom.style.height = '52%';
+
+      // Dịu âm thanh xuống mức ru ngủ
+      soundEngine.dimForSleep();
+
+      // Hiển thị màn hình ngủ ngon
+      sleepOverlay.classList.remove('hidden');
+      sleepOverlay.classList.add('flex');
+      requestAnimationFrame(() => {
+        sleepOverlay.classList.remove('opacity-0');
+        sleepOverlay.classList.add('opacity-100');
+      });
+
+      // Bắt đầu đếm thời gian ngủ ngon
+      state.sleepSeconds = 0;
+      updateSleepTimerDisplay();
+      clearInterval(state.sleepInterval);
+      state.sleepInterval = setInterval(() => {
+        state.sleepSeconds++;
+        updateSleepTimerDisplay();
+      }, 1000);
+    }
+
+    function updateSleepTimerDisplay() {
+      const mins = String(Math.floor(state.sleepSeconds / 60)).padStart(2, '0');
+      const secs = String(state.sleepSeconds % 60).padStart(2, '0');
+      document.getElementById('sleep-timer').textContent = `${mins}:${secs}`;
+    }
+
+    // Nút thức dậy / bật đèn quay lại
+    document.getElementById('btn-wake-up').addEventListener('click', () => {
+      state.isSleeping = false;
+      clearInterval(state.sleepInterval);
+
+      sleepOverlay.classList.remove('opacity-100');
+      sleepOverlay.classList.add('opacity-0');
+
+      setTimeout(() => {
+        sleepOverlay.classList.add('hidden');
+        sleepOverlay.classList.remove('flex');
+        eyelidTop.style.height = '0%';
+        eyelidBottom.style.height = '0%';
+        holdCircle.style.strokeDashoffset = 283;
+        holdStatusText.textContent = 'Nhấn giữ & chìm vào giấc ngủ';
+      }, 800);
+    });
+
+    /**
+     * ============================================================================
+     * 8. KHỞI CHẠY ỨNG DỤNG KHI TẢI XONG TRANG
+     * ============================================================================
+     */
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      initRecipientFromURL();
+      resizeCanvas();
+      initFireflies();
+      animate();
+    };
+  </script>
+</body>
+</html>
